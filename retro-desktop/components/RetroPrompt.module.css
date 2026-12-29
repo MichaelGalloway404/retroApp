@@ -1,0 +1,1023 @@
+
+/* =========================================================
+   1. SHARED BUTTON STYLING
+   ========================================================= */
+
+/*
+    Apply these common styles to three different classes:
+
+    .launcher    - Button that opens a new prompt window.
+    .button      - Standard buttons, such as OK and Cancel.
+    .titleButton - Minimize, restore, and close buttons.
+
+    Separating selectors with commas allows multiple
+    elements to share the same CSS properties.
+
+    This prevents unnecessary duplication of CSS.
+*/
+
+.launcher,
+.button,
+.titleButton {
+
+    /* Classic Windows 95 light gray background. */
+    background: #c0c0c0;
+
+    /* Set the text color to black. */
+    color: #000;
+
+    /* Create a solid border that is 2 pixels thick. */
+    border: 2px solid;
+
+    /*
+        Set the color of each side of the border.
+
+        CSS assigns four border colors clockwise:
+
+        Top    = #fff    (white)
+        Right  = #404040 (dark gray)
+        Bottom = #404040 (dark gray)
+        Left   = #fff    (white)
+
+        This creates the illusion of a raised 3D button,
+        with a light source coming from the upper left.
+    */
+    border-color: #fff #404040 #404040 #fff;
+
+    /*
+        Inherit the font family from the parent element.
+
+        Buttons normally have their own browser-defined
+        font. This makes them match the surrounding UI.
+    */
+    font-family: inherit;
+
+    /* Display a pointing hand when hovering. */
+    cursor: pointer;
+}
+
+
+/* =========================================================
+   2. PROMPT LAUNCHER BUTTON
+   ========================================================= */
+
+/*
+    This is the button responsible for opening a new
+    retro prompt window.
+
+    It inherits the shared button styling above.
+*/
+
+.launcher {
+
+    /*
+        Add 20 pixels of space outside the button
+        on all four sides.
+
+        Margin affects the space between elements.
+    */
+    margin: 20px;
+
+    /*
+        Add space inside the button.
+
+        First value  = top and bottom padding.
+        Second value = left and right padding.
+
+        Vertical padding   = 6px
+        Horizontal padding = 14px
+    */
+    padding: 6px 14px;
+}
+
+
+/* =========================================================
+   3. MAIN RETRO WINDOW CONTAINER
+   ========================================================= */
+
+/*
+    This class is applied to the main <section> element
+    inside the RetroWindow React component.
+
+    It controls the appearance, positioning, dimensions,
+    layering, and opening animation of the prompt.
+*/
+
+.window {
+
+    /*
+        Position the window relative to the browser viewport
+        rather than the normal document layout, assuming
+        no ancestor establishes a different containing block.
+
+        This removes the window from normal document flow.
+
+        The React component dynamically supplies:
+
+        left: position.x
+        top: position.y
+
+        This allows the window to be dragged around
+        independently of the rest of the webpage.
+    */
+    position: fixed;
+
+    /* Set the preferred width of the window. */
+    width: 340px;
+
+    /*
+        Prevent the window's content width from becoming
+        wider than the viewport minus 14 pixels.
+
+        vw = viewport width.
+
+        100vw represents the entire viewport width.
+
+        calc() allows mathematical calculations in CSS.
+
+        Example:
+
+        Viewport width = 320px
+
+        320px - 14px = 306px
+
+        Maximum content width = 306px
+
+        Note:
+        With the default content-box sizing, padding
+        and borders are added outside this width.
+    */
+    max-width: calc(100vw - 14px);
+
+    /* Classic Windows 95 gray window background. */
+    background: #c0c0c0;
+
+    /* Create a 2-pixel solid border around the window. */
+    border: 2px solid;
+
+    /*
+        Create the raised 3D window appearance.
+
+        White on the top and left.
+        Dark gray on the bottom and right.
+    */
+    border-color: #fff #404040 #404040 #fff;
+
+    /*
+        Add a small black shadow behind the window.
+
+        Syntax:
+
+        box-shadow: horizontal-offset vertical-offset color;
+
+        Horizontal offset = 1px
+        Vertical offset   = 1px
+        Color             = black
+
+        No blur radius is specified, so the shadow
+        has a sharp edge.
+
+        This helps reproduce the old Windows appearance.
+    */
+    box-shadow: 1px 1px #000;
+
+    /*
+        Add 3 pixels of internal space between the
+        window border and its child elements.
+
+        This creates the small gray frame around
+        the title bar and window body.
+    */
+    padding: 3px;
+
+    /*
+        Control the stacking order of the window.
+
+        A high z-index helps keep the prompt above
+        ordinary webpage content.
+
+        Elements with higher z-index values within the
+        relevant stacking context appear above those
+        with lower values.
+
+        All retro windows currently share this value,
+        so clicking a window does not automatically
+        bring it to the foreground.
+    */
+    z-index: 1000;
+
+    /*
+        Set the origin of CSS transformations.
+
+        When the window scales during an animation,
+        it grows or shrinks around its center.
+
+        Other possible values include:
+
+        top left
+        top right
+        bottom center
+        50% 50%
+    */
+    transform-origin: center;
+
+    /*
+        Play the opening animation when the window
+        first appears.
+
+        Animation shorthand:
+
+        animation:
+            name
+            duration
+            timing-function
+            fill-mode;
+
+        winOpen  = Name of the @keyframes animation.
+        .12s     = Duration of 120 milliseconds.
+        steps(3) = Divide the animation into 3 discrete steps.
+        forwards = Retain the final animation values.
+
+        Using steps() instead of a smooth transition
+        creates a deliberately choppy retro animation.
+    */
+    animation: winOpen .12s steps(3) forwards;
+}
+
+
+/* =========================================================
+   4. WINDOW CLOSING STATE
+   ========================================================= */
+
+/*
+    React conditionally adds this class when:
+
+    setClosing(true);
+
+    is called inside the close() function.
+
+    The window remains mounted for 120 milliseconds
+    while the closing animation plays.
+*/
+
+.closing {
+
+    /*
+        Replace the opening animation with the
+        closing animation.
+
+        The duration matches the JavaScript timer:
+
+        setTimeout(() => finish(id, result), 120);
+
+        Both should remain synchronized so the animation
+        finishes before React removes the window.
+    */
+    animation: winClose .12s steps(3) forwards;
+
+    /*
+        Prevent pointer interactions with the window
+        while it is closing.
+
+        This prevents the user from clicking buttons,
+        selecting the input, or starting a new drag.
+
+        Note:
+        pointer-events does not disable keyboard events.
+        The JavaScript closed ref separately prevents
+        the close function from executing multiple times.
+    */
+    pointer-events: none;
+}
+
+
+/* =========================================================
+   5. MINIMIZED WINDOW STATE
+   ========================================================= */
+
+/*
+    React conditionally adds this class when:
+
+    minimized === true
+
+    The window becomes a small title bar located near
+    the bottom-left corner of the browser viewport.
+
+    Its actual screen position is controlled by React.
+*/
+
+.minimized {
+
+    /*
+        Reduce the window width from its normal
+        340 pixels to 180 pixels.
+    */
+    width: 180px;
+
+    /*
+        Animate changes to the width property.
+
+        Transition shorthand:
+
+        transition:
+            property
+            duration
+            timing-function;
+
+        width    = Property being animated.
+        .15s     = 150 milliseconds.
+        steps(4) = Divide the transition into 4 steps.
+
+        Because this transition is declared only on
+        .minimized, the shrinking transition can play
+        when minimizing, but restoring may be immediate.
+    */
+    transition: width .15s steps(4);
+}
+
+
+/*
+    Descendant selector:
+
+    Select any element with the .body class that is
+    located inside an element with the .minimized class.
+
+    This rule only applies when the window is minimized.
+*/
+
+.minimized .body {
+
+    /*
+        Completely hide the window body.
+
+        display: none removes the element from the
+        rendered layout.
+
+        Unlike visibility: hidden, it does not leave
+        empty space where the element was located.
+
+        The React component remains mounted, so the
+        input's state is preserved.
+
+        Restoring the window reveals the previous text.
+    */
+    display: none;
+}
+
+
+/* =========================================================
+   6. WINDOW OPENING ANIMATION
+   ========================================================= */
+
+/*
+    @keyframes defines the stages of a CSS animation.
+
+    The animation is named winOpen so it can be
+    referenced by the animation property.
+
+    from = Starting animation state (0%).
+    to   = Ending animation state (100%).
+*/
+
+@keyframes winOpen {
+
+    from {
+
+        /*
+            Start the window at 70% of its normal size.
+
+            scale(1)   = 100% size.
+            scale(.7)  = 70% size.
+            scale(.5)  = 50% size.
+            scale(2)   = 200% size.
+
+            Transformations change the visual appearance
+            without changing the element's layout dimensions.
+        */
+        transform: scale(.7);
+
+        /*
+            Start completely transparent.
+
+            Opacity values range from 0 to 1.
+
+            0   = Completely transparent.
+            .5  = 50% visible.
+            1   = Completely opaque.
+        */
+        opacity: 0;
+    }
+
+    to {
+
+        /* Expand the window to its normal size. */
+        transform: scale(1);
+
+        /* Make the window completely visible. */
+        opacity: 1;
+    }
+}
+
+
+/* =========================================================
+   7. WINDOW CLOSING ANIMATION
+   ========================================================= */
+
+/*
+    This animation reverses the opening animation.
+
+    The window begins at its normal size and gradually
+    shrinks and disappears.
+
+    React removes the window after 120 milliseconds.
+*/
+
+@keyframes winClose {
+
+    from {
+
+        /* Begin at 100% of the window's normal size. */
+        transform: scale(1);
+
+        /* Begin completely visible. */
+        opacity: 1;
+    }
+
+    to {
+
+        /* Shrink the window to 70% of its normal size. */
+        transform: scale(.7);
+
+        /* Fade the window until completely transparent. */
+        opacity: 0;
+    }
+}
+
+
+/* =========================================================
+   8. WINDOW TITLE BAR
+   ========================================================= */
+
+/*
+    The title bar contains:
+
+    - The window title.
+    - The minimize/restore button.
+    - The close button.
+
+    It is also the area that the user grabs to drag
+    the window around the screen.
+
+    The React component attaches pointer event
+    handlers directly to this element.
+*/
+
+.titleBar {
+
+    /*
+        Create a horizontal blue gradient.
+
+        linear-gradient() generates a gradual transition
+        between two or more colors.
+
+        90deg   = Gradient travels from left to right.
+        #000080 = Dark navy blue.
+        #1084d0 = Lighter blue.
+
+        This reproduces the classic Windows 98-style
+        gradient title bar.
+    */
+    background: linear-gradient(90deg, #000080, #1084d0);
+
+    /* Display the title text in white. */
+    color: #fff;
+
+    /*
+        Add internal spacing.
+
+        Top and bottom = 3px
+        Left and right = 5px
+    */
+    padding: 3px 5px;
+
+    /*
+        Enable Flexbox layout.
+
+        The direct children of the title bar are:
+
+        1. The span containing the title.
+        2. The div containing the control buttons.
+
+        Flexbox places them in a horizontal row
+        by default.
+    */
+    display: flex;
+
+    /*
+        Distribute available horizontal space between
+        the title and the control buttons.
+
+        The title moves toward the left edge.
+
+        The control buttons move toward the right edge.
+    */
+    justify-content: space-between;
+
+    /*
+        Vertically center the title and control buttons
+        within the title bar.
+
+        With the default horizontal Flexbox direction,
+        the cross axis is vertical.
+    */
+    align-items: center;
+
+    /* Make the title text bold. */
+    font-weight: bold;
+
+    /* Set the title text size to 13 pixels. */
+    font-size: 13px;
+
+    /*
+        Display an open-hand cursor when hovering
+        over the title bar.
+
+        This indicates that the window can be grabbed
+        and dragged.
+    */
+    cursor: grab;
+
+    /*
+        Disable the browser's default touch gestures
+        that begin on the title bar.
+
+        This includes gestures such as scrolling
+        and pinch zooming in this area.
+
+        This is important for mobile dragging because
+        it allows JavaScript pointer events to control
+        the interaction instead of the browser treating
+        the gesture as normal page scrolling.
+    */
+    touch-action: none;
+}
+
+
+/*
+    :active is a CSS pseudo-class.
+
+    It applies while the user is actively pressing
+    the element.
+*/
+
+.titleBar:active {
+
+    /*
+        Change the cursor from an open hand to
+        a closed hand.
+
+        This provides visual feedback that the
+        user is grabbing the window.
+    */
+    cursor: grabbing;
+}
+
+
+/* =========================================================
+   9. TITLE BAR CONTROL CONTAINER
+   ========================================================= */
+
+/*
+    This container holds the minimize/restore button
+    and the close button.
+
+    It is a child of the title bar.
+*/
+
+.controls {
+
+    /*
+        Place the control buttons next to each other
+        horizontally using Flexbox.
+    */
+    display: flex;
+
+    /*
+        Add 2 pixels of space between the buttons.
+
+        Unlike margin, gap only adds spacing between
+        Flexbox items, not around the outer edges.
+    */
+    gap: 2px;
+}
+
+
+/* =========================================================
+   10. TITLE BAR CONTROL BUTTONS
+   ========================================================= */
+
+/*
+    These are the small buttons located in the
+    upper-right corner of the window.
+
+    Minimize: _
+    Restore:  □
+    Close:    X
+
+    These buttons inherit the shared styling from
+    the beginning of this CSS file.
+*/
+
+.titleButton {
+
+    /* Set the preferred button width to 16 pixels. */
+    width: 16px;
+
+    /* Set the preferred button height to 14 pixels. */
+    height: 14px;
+
+    /* Use a small font for the control symbols. */
+    font-size: 10px;
+
+    /* Make the symbols bold and easier to distinguish. */
+    font-weight: bold;
+
+    /*
+        Set the height of the text's line box.
+
+        This helps position the small control symbol
+        inside the button.
+
+        It is slightly larger than the font size.
+    */
+    line-height: 11px;
+
+    /* Horizontally center the symbol inside the button. */
+    text-align: center;
+
+    /*
+        Override the shared 2-pixel border width.
+
+        These smaller buttons only need a 1-pixel border.
+
+        The existing border colors and solid border
+        style are preserved.
+    */
+    border-width: 1px;
+
+    /*
+        Remove all internal padding.
+
+        This prevents the button's default padding
+        from interfering with its small dimensions.
+    */
+    padding: 0;
+}
+
+
+/* =========================================================
+   11. WINDOW BODY
+   ========================================================= */
+
+/*
+    This class is applied to the <form> element
+    inside the React component.
+
+    It contains:
+
+    - The prompt message.
+    - The text input field.
+    - The OK and Cancel buttons.
+*/
+
+.body {
+
+    /*
+        Add 16 pixels of internal spacing on all sides.
+
+        This prevents the form content from touching
+        the outer edges of the window.
+    */
+    padding: 16px;
+
+    /* Set the default font size for the form content. */
+    font-size: 13px;
+
+    /* Display the form's text in black. */
+    color: #000;
+}
+
+
+/* =========================================================
+   12. PROMPT MESSAGE LABEL
+   ========================================================= */
+
+/*
+    Select any HTML <label> element located inside
+    an element with the .body class.
+
+    This is the text displaying the prompt question.
+
+    Example:
+
+    "What is your name?"
+*/
+
+.body label {
+
+    /*
+        Make the label a block-level element.
+
+        Labels are normally inline elements.
+
+        Block-level elements occupy their own line,
+        allowing the input field to appear below
+        the prompt message.
+    */
+    display: block;
+
+    /*
+        Add 8 pixels of external spacing below
+        the label.
+
+        This separates the message from the input field.
+    */
+    margin-bottom: 8px;
+}
+
+
+/* =========================================================
+   13. TEXT INPUT FIELD
+   ========================================================= */
+
+/*
+    This class styles the controlled React input.
+
+    The input's actual text is managed by:
+
+    const [value, setValue] = useState(defaultValue);
+
+    CSS only controls the input's visual appearance.
+*/
+
+.input {
+
+    /*
+        Make the input occupy 100% of the available
+        width inside its parent container.
+    */
+    width: 100%;
+
+    /*
+        Include padding and borders inside the
+        specified width.
+
+        Without border-box, the default content-box
+        calculation could cause the input to overflow.
+
+        With content-box:
+
+        total width = width + padding + borders
+
+        With border-box:
+
+        total width = specified width
+
+        This is especially useful when width is 100%.
+    */
+    box-sizing: border-box;
+
+    /*
+        Add internal spacing around the input text.
+
+        Top and bottom = 4px
+        Left and right = 6px
+    */
+    padding: 4px 6px;
+
+    /*
+        Add 16 pixels of space below the input field.
+
+        This separates the input from the OK and
+        Cancel buttons.
+    */
+    margin-bottom: 16px;
+
+    /* Give the input a white background. */
+    background: #fff;
+
+    /* Display the user's input text in black. */
+    color: #000;
+
+    /*
+        Use the same font family as the parent element.
+
+        This keeps the text consistent with the
+        rest of the retro interface.
+    */
+    font-family: inherit;
+
+    /* Set the input text size to 13 pixels. */
+    font-size: 13px;
+
+    /* Create a solid 2-pixel border. */
+    border: 2px solid;
+
+    /*
+        Reverse the colors used by raised buttons.
+
+        Top    = Dark gray
+        Right  = White
+        Bottom = White
+        Left   = Dark gray
+
+        This creates the illusion that the input field
+        is recessed into the surface of the window.
+
+        Raised buttons:
+        Light top/left, dark bottom/right.
+
+        Recessed inputs:
+        Dark top/left, light bottom/right.
+    */
+    border-color: #404040 #fff #fff #404040;
+
+    /*
+        Remove the browser's default focus outline.
+
+        This preserves the retro visual appearance.
+
+        Note:
+        Removing focus outlines without providing an
+        alternative focus indicator can make keyboard
+        navigation less accessible.
+    */
+    outline: none;
+}
+
+
+/* =========================================================
+   14. FORM BUTTON CONTAINER
+   ========================================================= */
+
+/*
+    This container holds the OK and Cancel buttons
+    at the bottom of the prompt window.
+*/
+
+.buttons {
+
+    /*
+        Use Flexbox to place the buttons horizontally
+        next to each other.
+    */
+    display: flex;
+
+    /*
+        Align the buttons toward the end of the
+        main Flexbox axis.
+
+        With the default horizontal direction and
+        left-to-right text direction, this places
+        the buttons on the right side of the window.
+    */
+    justify-content: flex-end;
+
+    /* Add 8 pixels of spacing between the buttons. */
+    gap: 8px;
+}
+
+
+/* =========================================================
+   15. STANDARD FORM BUTTONS
+   ========================================================= */
+
+/*
+    This class is used by the OK and Cancel buttons.
+
+    These buttons inherit the shared gray background,
+    raised border, text color, and pointer cursor
+    defined at the beginning of this file.
+*/
+
+.button {
+
+    /*
+        Prevent the button from becoming narrower
+        than 75 pixels according to its box-sizing model.
+
+        Unlike width, min-width allows the button
+        to grow if its content requires more space.
+
+        This helps keep OK and Cancel visually consistent.
+    */
+    min-width: 75px;
+
+    /*
+        Add internal spacing around the button text.
+
+        Top and bottom = 4px
+        Left and right = 12px
+    */
+    padding: 4px 12px;
+
+    /* Set the button text size to 13 pixels. */
+    font-size: 13px;
+}
+
+
+/* =========================================================
+   16. BUTTON KEYBOARD FOCUS
+   ========================================================= */
+
+/*
+    :focus is a CSS pseudo-class.
+
+    It applies when an element currently has focus.
+
+    A button can receive focus through:
+
+    - Keyboard navigation using Tab.
+    - Mouse interaction, depending on the browser.
+    - JavaScript's focus() method.
+
+    This reproduces the classic dotted focus rectangle
+    found inside older Windows buttons.
+*/
+
+.button:focus {
+
+    /*
+        Draw a 1-pixel black dotted outline.
+
+        Unlike a border, an outline does not take up
+        space in the element's layout.
+
+        Therefore, adding this outline does not change
+        the button's dimensions.
+    */
+    outline: 1px dotted #000;
+
+    /*
+        Move the outline 4 pixels inward.
+
+        Positive outline-offset values move the
+        outline away from the element.
+
+        Negative values move the outline inward.
+
+        This creates the dotted rectangle inside
+        the button instead of around its exterior.
+    */
+    outline-offset: -4px;
+}
+
+
+/* =========================================================
+   17. PRESSED BUTTON STATE
+   ========================================================= */
+
+/*
+    Apply these styles whenever the user actively
+    presses any of the three button types.
+
+    .button:active      - OK and Cancel.
+    .titleButton:active - Window controls.
+    .launcher:active    - Prompt launcher.
+
+    The :active state generally lasts while the
+    pointer button is held down.
+*/
+
+.button:active,
+.titleButton:active,
+.launcher:active {
+
+    /*
+        Reverse the normal border colors.
+
+        Normal raised button:
+
+        Top    = White
+        Right  = Dark gray
+        Bottom = Dark gray
+        Left   = White
+
+        Pressed button:
+
+        Top    = Dark gray
+        Right  = White
+        Bottom = White
+        Left   = Dark gray
+
+        This creates the illusion that the button
+        has been physically pushed into the window.
+
+        No JavaScript is required for this effect.
+
+        When the user releases the button, the :active
+        pseudo-class stops applying and the original
+        raised border colors return.
+    */
+    border-color: #404040 #fff #fff #404040;
+}

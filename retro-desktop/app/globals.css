@@ -1,0 +1,8 @@
+body {
+    background: #008080;
+    font-family: Tahoma, 'MS Sans Serif', sans-serif;
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+}
